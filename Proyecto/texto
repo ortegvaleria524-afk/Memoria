@@ -1,0 +1,306 @@
+import javax.swing.*; 
+import java.awt.*; 
+
+public class VentanaJuego extends JFrame {
+
+    private JuegoMemorama juego;
+    private JPanel boardPanel;
+    private JLabel textLabel;
+    private JButton restartButton;
+    private JButton[] cartas;
+
+    public VentanaJuego(JuegoMemorama juego) {  // constructor
+           this.juego = juego;
+
+        inicializarComponentes(); //configura la ventana y sus componentes
+}
+ 
+    public void inicializarComponentes() {
+
+        setTitle("Memorama de Objetos en Ingles");
+        setSize(600,500);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
+
+        textLabel = new JLabel("Errores: 0");
+        add(textLabel, BorderLayout.NORTH);
+
+        boardPanel = new JPanel();
+        boardPanel.setLayout(new GridLayout(4,5));
+       
+        cartas = new JButton[20];
+        ImageIcon reverso = neww ImagenIcon("imagenes/reverso.png")
+        for(int i = 0; i < 20; i++) {
+        cartas[i]= new JButton("Carta " + (i+1));
+        boardPanel.add(cartas[i]);
+       }
+         
+       // ImageIcon prueba = new ImageIcon("imagenes/book.png");
+  ImageIcon[] imagenes ={new ImageIcon("imagenes/book.png"), 
+                         new ImageIcon("imagenes/chair.png"),
+                         new ImageIcon("imagenes/dog.png"),
+                         new ImageIcon("imagenes/bed.png"),
+                         new ImageIcon("imagenes/desk.png"),
+                         new ImageIcon("imagenes/car.png"),
+                         new ImageIcon("imagenes/bag.png"),
+                         new ImageIcon("imagenes/tree.png"),
+                         new ImageIcon("imagenes/airplane.png"),
+                         new ImageIcon("imagenes/door.png"),
+
+                         new ImageIcon("imagenes/book.png"), 
+                         new ImageIcon("imagenes/chair.png"),
+                         new ImageIcon("imagenes/dog.png"),
+                         new ImageIcon("imagenes/bed.png"),
+                         new ImageIcon("imagenes/desk.png"),
+                         new ImageIcon("imagenes/car.png"),
+                         new ImageIcon("imagenes/bag.png"),
+                         new ImageIcon("imagenes/tree.png"),
+                         new ImageIcon("imagenes/airplane.png"),
+                         new ImageIcon("imagenes/door.png")};
+
+        for (int i=0; i<cartas.length; i++){
+        cartas[i].setIcon(imagenes[i]);
+        cartas[i].setText("");
+}
+
+
+        add(boardPanel, BorderLayout.CENTER);
+        restartButton = new JButton("Reiniciar Juego");
+        add(restartButton, BorderLayout.SOUTH);
+   }
+
+    // metodo pero estara vacio   
+         public void actualizarTablero() {
+}   
+// actualiza el texto de errores
+         public void mostrarErrores() {
+         textLabel.setText("Errores: " + juego.getErrores());
+
+    }
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+import javax.swing.*;
+import java.awt.*;
+
+public class VentanaJuego extends JFrame {
+
+    private JuegoMemorama juego;
+    private JPanel boardPanel;
+    private JLabel textLabel;
+    private JButton restartButton;
+    private JButton[] cartas;
+
+    private ImageIcon reverso;
+
+    private int primeraCarta = -1;
+    private int segundaCarta = -1;
+
+    private boolean[] parejasEncontradas;
+    private boolean bloqueado = false;
+
+    private Timer temporizador;
+
+    public VentanaJuego(JuegoMemorama juego) {
+
+        this.juego = juego;
+
+        inicializarComponentes();
+    }
+
+    public void inicializarComponentes() {
+
+        setTitle("Memorama de Objetos en Ingles");
+        setSize(700, 600);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
+
+        textLabel = new JLabel("Errores: 0");
+        textLabel.setHorizontalAlignment(JLabel.CENTER);
+
+        add(textLabel, BorderLayout.NORTH);
+
+        boardPanel = new JPanel();
+        boardPanel.setLayout(new GridLayout(4, 5, 5, 5));
+
+        reverso = new ImageIcon("imagenes/reverso.png");
+
+        int cantidad = juego.getCantidadCartas();
+
+        cartas = new JButton[cantidad];
+        parejasEncontradas = new boolean[cantidad];
+
+        for (int i = 0; i < cantidad; i++) {
+
+            final int posicion = i;
+
+            cartas[i] = new JButton(reverso);
+            cartas[i].setText("");
+            cartas[i].setMargin(new Insets(2, 2, 2, 2));
+
+            cartas[i].addActionListener(e -> seleccionarCarta(posicion));
+            boardPanel.add(cartas[i]);
+        }
+
+        add(boardPanel, BorderLayout.CENTER);
+        restartButton = new JButton("Reiniciar Juego");
+        restartButton.addActionListener(
+            e -> reiniciarTablero()
+        );
+
+        add(restartButton, BorderLayout.SOUTH);
+    }
+
+    // Mostrar la imagen de la carta seleccionada
+    private void seleccionarCarta(int posicion) {
+
+        if (bloqueado || parejasEncontradas[posicion]) {
+            return;
+        }
+
+        if (posicion == primeraCarta) {
+            return;
+        }
+
+        cartas[posicion].setIcon(
+            juego.obtenerCarta(posicion).getImagen()
+        );
+
+        if (primeraCarta == -1) {
+
+            primeraCarta = posicion;
+
+            juego.seleccionarCarta(
+                juego.obtenerCarta(posicion)
+            );
+
+        } else {
+
+            segundaCarta = posicion;
+
+            juego.seleccionarCarta(
+                juego.obtenerCarta(posicion)
+            );
+
+            comprobarPareja();
+        }
+    }
+
+    // Comprobar si las dos cartas coinciden
+    private void comprobarPareja() {
+
+        if (juego.verificarCartas()) {
+
+            parejasEncontradas[primeraCarta] = true;
+            parejasEncontradas[segundaCarta] = true;
+
+            limpiarSeleccion();
+
+            comprobarVictoria();
+
+        } else {
+
+            juego.incrementarErrores();
+
+            mostrarErrores();
+
+            bloqueado = true;
+
+            temporizador = new Timer(1000, e -> {
+
+                cartas[primeraCarta].setIcon(reverso);
+                cartas[segundaCarta].setIcon(reverso);
+
+                limpiarSeleccion();
+
+                bloqueado = false;
+            });
+
+            temporizador.setRepeats(false);
+            temporizador.start();
+        }
+    }
+
+    // Limpiar las cartas seleccionadas
+    private void limpiarSeleccion() {
+
+        primeraCarta = -1;
+        segundaCarta = -1;
+
+        juego.limpiarSeleccion();
+    }
+
+    // Mostrar los errores
+    public void mostrarErrores() {
+
+        textLabel.setText(
+            "Errores: " + juego.getErrores()
+        );
+    }
+
+    // Comprobar si todas las parejas fueron encontradas
+    private void comprobarVictoria() {
+
+        for (boolean encontrada : parejasEncontradas) {
+
+            if (!encontrada) {
+                return;
+            }
+        }
+
+        JOptionPane.showMessageDialog(
+            this,
+            "¡Felicidades! Has encontrado todas las parejas."
+        );
+    }
+
+    // Reiniciar el tablero
+    private void reiniciarTablero() {
+
+        if (temporizador != null && temporizador.isRunning()) {
+            temporizador.stop();
+        }
+
+        juego.reiniciarJuego();
+
+        limpiarSeleccion();
+
+        bloqueado = false;
+
+        for (int i = 0; i < cartas.length; i++) {
+
+            parejasEncontradas[i] = false;
+
+            cartas[i].setIcon(reverso);
+        }
+
+        mostrarErrores();
+    }
+}
+
+
+
+
